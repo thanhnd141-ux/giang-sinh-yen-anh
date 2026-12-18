@@ -545,19 +545,32 @@ const Intro = (() => {
   }
   // chữ hạt
   let texts = [];
-  function textParticles(str) {
+  // trái tim vẽ bằng đường cong, tâm (cx, cy), cao khoảng h
+  function heartPath(x, cx, cy, h) {
+    const s = h / 17; x.beginPath();
+    for (let i = 0; i <= 80; i++) {
+      const a = i / 80 * 6.283, hx = 16 * Math.sin(a) ** 3, hy = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
+      x.lineTo(cx + hx * s, cy - hy * s - h * .06);
+    }
+    x.closePath();
+  }
+  function textParticles(str, hearts = false) {
     const maxW = W * .88;
     let fs = Math.min(W * (str.length <= 6 ? .2 : .14), H * .16, 160);
     const oc = document.createElement('canvas'), ox = oc.getContext('2d');
     const font = s => `800 ${s}px Montserrat, "Arial Black", sans-serif`;
+    const extra = f => hearts ? 2 * f * 1.45 : 0;   // chỗ cho 2 trái tim hai bên
     ox.font = font(fs);
-    const mw = ox.measureText(str).width;
+    const mw = ox.measureText(str).width + extra(fs);
     if (mw > maxW) fs *= maxW / mw;
     ox.font = font(fs);
-    const tw = Math.ceil(ox.measureText(str).width) + 20, th = Math.ceil(fs * 1.5);
+    const txw = Math.ceil(ox.measureText(str).width), hs = fs * .62, tw = txw + Math.ceil(extra(fs)) + 20, th = Math.ceil(fs * 1.5);
     oc.width = tw; oc.height = th;
     ox.font = font(fs); ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillStyle = '#fff';
     ox.fillText(str, tw / 2, th / 2);
+    const hx1 = tw / 2 - txw / 2 - fs * .85, hx2 = tw / 2 + txw / 2 + fs * .85;
+    if (hearts) { heartPath(ox, hx1, th / 2, hs); ox.fill(); heartPath(ox, hx2, th / 2, hs); ox.fill(); }
+    const inHeart = x => hearts && (Math.abs(x - hx1) < hs * 1.1 || Math.abs(x - hx2) < hs * 1.1);
     const data = ox.getImageData(0, 0, tw, th).data;
     let count = 0; for (let i = 3; i < data.length; i += 16) if (data[i] > 128) count++;
     const target = clamp(W * H / 240, 1500, 3400), step = Math.max(2, Math.round(Math.sqrt(count * 4 / target)));
@@ -565,7 +578,7 @@ const Intro = (() => {
     for (let y = 0; y < th; y += step) for (let x = 0; x < tw; x += step) {
       if (data[(y * tw + x) * 4 + 3] > 128) {
         ps.push({ tx: W / 2 - tw / 2 + x + rand(-.6, .6), ty: H * .44 - th / 2 + y + rand(-.6, .6),
-          x: rand(-W * .3, W * 1.3), y: rand(-H * .3, H * 1.3), vx: 0, vy: 0, s: rand(.8, 1.6), ph: rand(0, 6.283) });
+          x: rand(-W * .3, W * 1.3), y: rand(-H * .3, H * 1.3), vx: 0, vy: 0, s: rand(.8, 1.6), ph: rand(0, 6.283), h: inHeart(x) });
       }
     }
     return { ps, born: 0, out: -1, fs, y: H * .44, step };
@@ -766,7 +779,7 @@ const Intro = (() => {
         if (a <= 0) continue;
         const r = p.s * (.5 * T.step + .5) * (1 + .3 * Math.sin(t * 6 + p.ph));
         ctx.globalAlpha = a * (.7 + .3 * Math.sin(t * 4 + p.ph));
-        ctx.drawImage(spr.text, p.x - r * 2.2, p.y - r * 2.2, r * 4.4, r * 4.4);
+        ctx.drawImage(p.h ? spr.heartDot : spr.text, p.x - r * 2.2, p.y - r * 2.2, r * 4.4, r * 4.4);
       }
       // vệt sáng quét qua chữ
       if (T.out < 0 && age < 1.3) {
@@ -784,7 +797,7 @@ const Intro = (() => {
   async function run() {
     resize(); addEventListener('resize', resize);
     spr.ice = dot('#cfeeff'); spr.sky = dot('#7fcaff'); spr.deep = dot('#3b9bff'); spr.gold = dot('#ffd56a'); spr.blue = dot('#2f86ff'); spr.pink = dot('#ff9ad5');
-    spr.white = dot('#e8f6ff', 128); spr.text = dot('#e6f6ff', 32);
+    spr.white = dot('#e8f6ff', 128); spr.text = dot('#e6f6ff', 32); spr.heartDot = dot('#ff5c8a', 32);
     ORN.forEach((c, i) => { spr['o' + i] = dot(c, 64); });
     spr.bk1 = soft('#3b8fe0'); spr.bk2 = soft('#7fd8ff'); spr.bk3 = soft('#ffd27a'); spr.bk4 = soft('#b99cff');
     spr.halo = soft('#4aa8ff', 256); spr.starGlow = soft('#ffe6a0', 128);
@@ -811,7 +824,7 @@ const Intro = (() => {
       const step = now => {
         const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
         for (const s of seq) {
-          if (!s.done && t >= s[1]) { s.done = true; s.T = textParticles(s[0]); s.T.born = t; texts.push(s.T); }
+          if (!s.done && t >= s[1]) { s.done = true; s.T = textParticles(s[0], s === seq[2]); s.T.born = t; texts.push(s.T); }
           if (s.T && s.T.out < 0 && t >= s[2]) s.T.out = t;
         }
         draw(t, dt);
