@@ -27,6 +27,14 @@ window.CONFIG = {
     "images/anh12.jpg",
   ],
 
+  // Ảnh nổi bật ở cảnh cuối: hiện to hơn và xuất hiện nhiều lần hơn (phải có trong danh sách "anh" ở trên).
+  anhNoiBat: [
+    "images/anh9.jpg",
+    "images/anh5.jpg",
+    "images/anh8.jpg",
+    "images/anh6.jpg",
+  ],
+
   // Nhạc nền (không bắt buộc): bỏ file mp3 vào thư mục music.
   nhac: "music/nhac.mp3",
 

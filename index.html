@@ -162,6 +162,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .g-ph{padding:5px;background:#c8f0ff;border-radius:5px;cursor:pointer;
   box-shadow:0 0 10px 2px rgba(150,230,255,.95),0 0 28px 6px rgba(60,170,255,.55),0 0 2px 1px #fff inset}
 .g-ph img{display:block;width:100%;height:auto;border-radius:2px;pointer-events:none}
+.g-ph.feat{padding:7px;background:#e4f7ff;border-radius:7px;
+  box-shadow:0 0 16px 4px rgba(190,240,255,1),0 0 46px 14px rgba(70,175,255,.7),0 0 2px 1px #fff inset}
+.g-ph.feat::after{content:"💙";position:absolute;right:-10px;top:-12px;font-size:22px;filter:drop-shadow(0 0 6px #8fdcff)}
 .g-ph .ph-empty{width:100%;aspect-ratio:4/5;border-radius:2px;pointer-events:none}
 .ph-empty{background:linear-gradient(160deg,#2a5f9e,#123766);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
   font-size:13px;font-weight:700;color:#dff3ff;text-align:center;padding:8px}
@@ -370,6 +373,7 @@ const DEF = {
 const U = window.CONFIG || {};
 const C = Object.assign({}, DEF, U);
 if (!Array.isArray(C.anh)) C.anh = [];
+if (!Array.isArray(C.anhNoiBat)) C.anhNoiBat = [];
 if (typeof C.thu === 'string') C.thu = [C.thu];
 if (!Array.isArray(C.thu) || !C.thu.length) C.thu = DEF.thu;
 if (!Array.isArray(C.chuBay) || !C.chuBay.length) C.chuBay = DEF.chuBay;
@@ -963,7 +967,9 @@ const Gal = (() => {
   const items = []; let RX = 0, RY = 0, vX = 0, vY = 0, drag = false, W = 0, H = 0, last = 0;
   const ZMIN = -2600, ZMAX = 640;
   function place(it, initial) {
-    it.x = rand(-1.15, 1.15) * W; it.y = rand(-1.05, 1.05) * H;
+    // ảnh nổi bật bay qua gần giữa màn hình để luôn nhìn thấy rõ
+    if (it.feat) { it.x = rand(-.55, .55) * W; it.y = rand(-.4, .4) * H; }
+    else { it.x = rand(-1.15, 1.15) * W; it.y = rand(-1.05, 1.05) * H; }
     it.z = initial ? rand(ZMIN, ZMAX - 200) : ZMIN + rand(0, 200);
     it.ry = rand(-38, 38); it.rx = rand(-16, 16);
   }
@@ -983,15 +989,28 @@ const Gal = (() => {
     }
     const P = C.anh.length;
     if (P) {
-      const total = clamp(P * Math.max(2, Math.ceil(16 / P)), 8, 34);
-      for (let i = 0; i < total; i++) {
-        const idx = i % P, src = C.anh[idx];
-        const el = document.createElement('div'); el.className = 'g-item g-ph'; el.style.width = (base * rand(.85, 1.15)).toFixed(0) + 'px';
+      // ảnh nổi bật (anhNoiBat): to hơn và lặp lại nhiều lần; các ảnh còn lại xen kẽ giữa
+      const feat = C.anhNoiBat.filter(s => C.anh.includes(s));
+      let list;
+      if (feat.length) {
+        const fl = [], nl = [];
+        for (let k = 0; k < 5; k++) feat.forEach(src => fl.push({ src, feat: true }));
+        C.anh.filter(s => !feat.includes(s)).forEach(src => nl.push({ src, feat: false }));
+        list = fl.map((o, i) => [o, (i + .5) / fl.length + rand(-.02, .02)]).concat(nl.map((o, i) => [o, (i + .5) / nl.length + rand(-.02, .02)]))
+          .sort((a, b) => a[1] - b[1]).map(a => a[0]);
+      } else {
+        const total = clamp(P * Math.max(2, Math.ceil(16 / P)), 8, 34);
+        list = Array.from({ length: total }, (_, i) => ({ src: C.anh[i % P], feat: false }));
+      }
+      for (const { src, feat: big } of list) {
+        const idx = C.anh.indexOf(src);
+        const el = document.createElement('div'); el.className = 'g-item g-ph' + (big ? ' feat' : '');
+        el.style.width = (base * (big ? rand(1.5, 1.75) : rand(.8, 1.05))).toFixed(0) + 'px';
         const im = new Image(); im.alt = ''; im.decoding = 'async';
         im.onerror = () => { const e = document.createElement('div'); e.className = 'ph-empty'; e.innerHTML = `Thêm ảnh ${idx + 1}<small>${src}</small>`; im.replaceWith(e); el.dataset.empty = '1'; };
         im.onload = () => { if (im.naturalWidth > im.naturalHeight * 1.05) el.style.width = (parseFloat(el.style.width) * 1.3).toFixed(0) + 'px'; };
         im.src = src; el.appendChild(im); el.dataset.src = src;
-        world.appendChild(el); items.push({ el, photo: true });
+        world.appendChild(el); items.push({ el, photo: true, feat: big });
       }
     }
     items.forEach(it => place(it, true));
