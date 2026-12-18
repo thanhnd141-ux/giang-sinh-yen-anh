@@ -50,7 +50,7 @@ window.CONFIG = {
     "Giáng sinh vui vẻ",
     "Giáng sinh có anh 💙",
     "{ten} 💙",
-    "Mãi iu {ten} 💙",
+    "Mãi yêu em 💙",
     "Duy Thanh 💙 {ten}",
     "Giáng sinh an lành",
   ],
