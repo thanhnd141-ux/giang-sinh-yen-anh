@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tạo thẻ mã QR Giáng sinh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script src="js/qrcode.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;font-family:"Quicksand",system-ui,sans-serif;background:#0b2a55;color:#eaf6ff;display:flex;flex-direction:column;align-items:center;padding:24px 16px 40px;gap:14px}
+h1{font-size:20px;font-weight:700}
+p.note{font-size:14px;color:#b9d6f2;max-width:560px;text-align:center;line-height:1.5}
+.row{display:flex;gap:8px;width:min(560px,100%)}
+input{flex:1;min-width:0;font:inherit;font-size:15px;padding:10px 14px;border-radius:12px;border:1px solid #4d7fb8;background:#0f3a73;color:#fff}
+button{font:inherit;font-weight:700;font-size:15px;padding:10px 18px;border-radius:12px;border:0;cursor:pointer;background:#e9f6ff;color:#0b2a55}
+button.primary{background:linear-gradient(180deg,#36c2b4,#178f86);color:#fff}
+canvas{width:min(540px,92vw);height:auto;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.err{color:#ffb4b4;font-size:14px;min-height:1.2em}
+</style>
+</head>
+<body>
+<h1>Tạo thẻ mã QR Giáng sinh 💙</h1>
+<p class="note">Dán link trang web (sau khi đã đăng lên mạng) rồi bấm <b>Tạo thẻ</b>. Tải ảnh về để in hoặc gửi cho người ấy. Quét mã trong trái tim là mở được món quà.</p>
+<div class="row"><input id="link" placeholder="https://ten-cua-ban.netlify.app" autocomplete="off"><button id="make">Tạo thẻ</button></div>
+<p class="err" id="err"></p>
+<canvas id="card" width="1080" height="1350"></canvas>
+<button class="primary" id="dl">⬇ Tải ảnh PNG</button>
+
+<script>
+(() => {
+'use strict';
+const C = window.CONFIG || {};
+const cv = document.getElementById('card'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const r = (a, b) => a + rnd() * (b - a);
+
+function heartIn(x, y) { // x,y chuẩn hoá, y hướng lên
+  const a = x * x + y * y - 1; return a * a * a - x * x * y * y * y <= 0;
+}
+function heartPath(cx, cy, s) { // vẽ đường viền trái tim theo phương trình tham số
+  ctx.beginPath();
+  for (let i = 0; i <= 200; i++) {
+    const t = i / 200 * Math.PI * 2;
+    const x = 16 * Math.pow(Math.sin(t), 3), y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    const px = cx + x * s, py = cy - y * s;
+    i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+  }
+  ctx.closePath();
+}
+function star(x, y, R, fill) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * .45 : R; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+function flake(x, y, s, a) {
+  ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a; ctx.strokeStyle = '#fff'; ctx.lineWidth = s * .12; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -s); ctx.moveTo(0, -s * .6); ctx.lineTo(-s * .3, -s * .85); ctx.moveTo(0, -s * .6); ctx.lineTo(s * .3, -s * .85); ctx.stroke(); ctx.rotate(Math.PI / 3); }
+  ctx.restore();
+}
+function snowyTier(cx, top, bottom, hw) {
+  ctx.beginPath(); ctx.moveTo(cx, top);
+  ctx.quadraticCurveTo(cx + hw * .5, top + (bottom - top) * .5, cx + hw, bottom);
+  const n = 7;
+  for (let i = n; i >= 0; i--) { const x = cx - hw + 2 * hw * i / n; ctx.quadraticCurveTo(x + hw / n, bottom + 26, x, bottom); }
+  ctx.quadraticCurveTo(cx - hw * .5, top + (bottom - top) * .5, cx, top);
+  ctx.closePath();
+}
+
+function drawCard(link) {
+  seed = 7;
+  // nền trời
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0c3a80'); bg.addColorStop(.45, '#2a72c6'); bg.addColorStop(.8, '#8cc0ec'); bg.addColorStop(1, '#d8ecfb');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 160; i++) { ctx.globalAlpha = r(.4, 1); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(r(0, W), r(0, H), r(1, 3.4), 0, 6.283); ctx.fill(); }
+  for (let i = 0; i < 14; i++) flake(r(30, W - 30), r(30, H * .8), r(14, 30), r(.5, .9));
+  ctx.globalAlpha = 1;
+  // chữ
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  ctx.shadowColor = 'rgba(180,220,255,.9)'; ctx.shadowBlur = 24;
+  ctx.font = '700 124px "Dancing Script", cursive'; ctx.fillText('Merry Christmas', W / 2, 168);
+  ctx.shadowBlur = 0;
+  // cây tuyết
+  const cx = W / 2;
+  ctx.save(); ctx.shadowColor = 'rgba(10,40,100,.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+  [[250, 470, 190], [380, 650, 300], [520, 860, 410], [680, 1080, 480]].forEach(([t, b, hw], i) => {
+    const g = ctx.createLinearGradient(0, t, 0, b); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d6e9fa');
+    ctx.fillStyle = g; snowyTier(cx, t, b, hw); ctx.fill();
+  });
+  ctx.restore();
+  for (let i = 0; i < 46; i++) { const y = r(300, 1060), hw = (y - 230) * .45; ctx.fillStyle = ['#ffd56a', '#8fd0ff', '#ffffff'][i % 3]; ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(cx + r(-hw, hw), y, r(4, 8), 0, 6.283); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  ctx.save(); ctx.shadowColor = '#fff3b0'; ctx.shadowBlur = 40; star(cx, 236, 58, '#ffd75e'); ctx.restore();
+  // tuyết dưới đất & hộp quà
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, 1150);
+  for (let x = 0; x <= W; x += 120) ctx.quadraticCurveTo(x + 60, 1120 + r(-10, 10), x + 120, 1150);
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  const rr = (x, y, w, h, rad) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, rad) : ctx.rect(x, y, w, h); };
+  [[300, 1068, 124, '#3d8fe0', '#ffffff'], [432, 1092, 96, '#ffffff', '#d6283d'], [654, 1078, 116, '#d6283d', '#ffe08a'], [782, 1100, 88, '#8fc4f0', '#ffffff']].forEach(([x, y, s, c, rb]) => {
+    const h = s * .72;
+    ctx.save(); ctx.shadowColor = 'rgba(10,40,100,.3)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6;
+    ctx.fillStyle = c; rr(x - s / 2, y + s * .14, s, h, 8); ctx.fill(); ctx.restore();
+    ctx.fillStyle = 'rgba(0,0,0,.08)'; rr(x - s / 2, y + s * .14, s, s * .08, 0); ctx.fill();
+    ctx.fillStyle = c; rr(x - s * .56, y, s * 1.12, s * .2, 6); ctx.fill();
+    ctx.fillStyle = rb; ctx.fillRect(x - s * .07, y, s * .14, s * .14 + h);
+    ctx.beginPath(); ctx.ellipse(x - s * .16, y - s * .06, s * .17, s * .09, -.5, 0, 6.283); ctx.ellipse(x + s * .16, y - s * .06, s * .17, s * .09, .5, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y - s * .02, s * .06, 0, 6.283); ctx.fill();
+  });
+
+  // trái tim chứa mã QR
+  const qr = qrcode(0, 'H'); qr.addData(link); qr.make();
+  const n = qr.getModuleCount(), q = 2, need = n + q * 2;
+  const heartCX = cx, heartCY = 690, heartW = 600;
+  let G = need + 4, fit = false;
+  while (!fit && G < need * 4) {
+    fit = true;
+    const half = G / 2, off = -need / 2;
+    for (const [i, j] of [[0, 0], [need, 0], [0, need], [need, need], [need / 2, 0], [0, need / 2], [need, need / 2], [need / 2, need]]) {
+      const gx = (off + i) / half * 1.2, gy = -((off + j) / half * 1.2) + .28;
+      if (!heartIn(gx, gy)) { fit = false; break; }
+    }
+    if (!fit) G++;
+  }
+  G = Math.ceil(G * 1.04);
+  const m = Math.floor(heartW / G), half = G / 2, ox = heartCX - G * m / 2, oy = heartCY - G * m / 2;
+  // nền trắng hình trái tim
+  const hc = document.createElement('canvas'); hc.width = W; hc.height = H; const hx = hc.getContext('2d');
+  hx.fillStyle = '#ffffff';
+  for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
+    const gx = (i + .5 - half) / half * 1.2, gy = -((j + .5 - half) / half * 1.2) + .28;
+    if (heartIn(gx, gy)) hx.fillRect(ox + i * m - m * .35, oy + j * m - m * .35, m * 1.7, m * 1.7);
+  }
+  ctx.save(); ctx.shadowColor = 'rgba(10,40,100,.4)'; ctx.shadowBlur = 34; ctx.shadowOffsetY = 10; ctx.drawImage(hc, 0, 0); ctx.restore();
+  const q0 = Math.round(half - need / 2);
+  for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
+    const gx = (i + .5 - half) / half * 1.2, gy = -((j + .5 - half) / half * 1.2) + .28;
+    if (!heartIn(gx, gy)) continue;
+    const qi = i - q0 - q, qj = j - q0 - q;
+    const inZone = i >= q0 && i < q0 + need && j >= q0 && j < q0 + need;
+    if (inZone) {
+      if (qi >= 0 && qi < n && qj >= 0 && qj < n && qr.isDark(qj, qi)) { ctx.fillStyle = '#0d2d5c'; ctx.fillRect(ox + i * m, oy + j * m, m, m); }
+    } else if (rnd() < .45) {
+      ctx.fillStyle = '#b9d6f2'; const p = m * .12; ctx.fillRect(ox + i * m + p, oy + j * m + p, m - p * 2, m - p * 2);
+    }
+  }
+  // chữ dưới
+  ctx.fillStyle = '#0d3a75'; ctx.font = '700 46px Quicksand, sans-serif';
+  ctx.fillText('Quét mã để mở quà 🎁', W / 2, 1255);
+  if (C.ten) { ctx.font = '700 64px "Dancing Script", cursive'; ctx.fillStyle = '#1d5cad'; ctx.fillText('Gửi ' + C.ten, W / 2, 1320); }
+}
+
+const inp = document.getElementById('link'), err = document.getElementById('err');
+inp.value = C.link || '';
+async function make() {
+  const v = inp.value.trim();
+  err.textContent = '';
+  if (!/^https?:\/\/\S+\.\S+/.test(v)) { err.textContent = 'Hãy dán link đầy đủ, bắt đầu bằng https://'; }
+  try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+  drawCard(v || 'https://example.com');
+}
+document.getElementById('make').addEventListener('click', make);
+document.getElementById('dl').addEventListener('click', () => {
+  cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'the-qr-giang-sinh.png'; a.click(); }, 'image/png');
+});
+make();
+})();
+</script>
+</body>
+</html>
