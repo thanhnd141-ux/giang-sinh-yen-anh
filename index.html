@@ -1092,7 +1092,8 @@ async function typeLetter() {
   for (const p of paras) {
     const el = document.createElement('p'); if (p.sig) el.className = 'sig';
     box.appendChild(el); el.appendChild(caret);
-    const chars = Array.from(String(p.sig || p).normalize('NFC'));
+    const raw = String(p.sig || p).normalize('NFC');
+    const chars = (typeof Intl !== 'undefined' && Intl.Segmenter) ? Array.from(new Intl.Segmenter('vi', { granularity: 'grapheme' }).segment(raw), g => g.segment) : Array.from(raw);
     let txt = '';
     for (const ch of chars) {
       if (skip) { txt = chars.join(''); el.textContent = txt; el.appendChild(caret); break; }
