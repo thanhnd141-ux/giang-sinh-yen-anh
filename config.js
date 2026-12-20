@@ -48,7 +48,7 @@ window.CONFIG = {
     "Anh vẫn nhớ hành trình 6 ngày 7 đêm ở Trung Quốc. Lúc đầu anh nghĩ đó sẽ là một chuyến đi dài, vậy mà có em bên cạnh, mỗi ngày lại trôi qua thật nhanh. Chuyến đi ấy đầy kỷ niệm, niềm vui và hạnh phúc, cho hai đứa được chia sẻ và hiểu nhau nhiều hơn 💞",
     "Anh cũng chẳng nghĩ có ngày mình lại tìm hiểu nhau 🙈 Hồi đầu anh còn chẳng thèm trả lời tin nhắn của em, vậy mà bây giờ ngày nào cũng trò chuyện, không gặp, không nhắn là nhớ 📱💌 Anh nhớ những lần tụi nhỏ chọc ghẹo 😆, những lần \"thuyền trưởng\" ra sức đẩy thuyền. Mọi thứ đến với nhau thật tự nhiên, và anh trân trọng từng khoảnh khắc bên em 🫶 Trung Quốc đẹp thật, nhưng thứ anh nhớ nhất vẫn là nụ cười của em dưới ánh đèn ✨😊",
     "Cảm ơn em đã mở lòng, cho anh cơ hội được ở bên em 💖 Cảm ơn em đã đồng hành cùng anh suốt chuyến đi, qua những ngày cùng nhau lo cho các bạn nhỏ, những bữa ăn đông vui và cả những lúc chỉ có hai đứa 👫 Có em, mùa đông nào cũng thấy ấm hơn ☃️❤️",
-    "Mong là Giáng sinh này, và thật nhiều Giáng sinh sau nữa, anh vẫn được đứng cạnh em, cùng em đi thêm thật nhiều nơi và chụp thêm thật nhiều tấm ảnh nữa nhé 📸👩🏼‍❤️‍👨🏼👩‍❤️‍💋‍👨",
+    "Mong là Giáng sinh này, và thật nhiều Giáng sinh sau nữa, anh vẫn được đứng cạnh em, cùng em đi thêm thật nhiều nơi và chụp thêm thật nhiều tấm ảnh nữa nhé 📸👩‍❤️‍💋‍👨",
     "Chúc em một mùa Giáng sinh an lành, luôn khỏe mạnh và luôn cười thật tươi 🎄🎁 Merry Christmas, yêu emm! 💙😘",
   ],
   kyTen: "Duy Thanh 💌",
